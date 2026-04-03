@@ -1,0 +1,45 @@
+{
+    "": {
+        "subdirs": [
+            "Общее"
+        ],
+        "files": []
+    },
+    "Общее": {
+        "subdirs": [],
+        "files": [
+            {
+                "title": "8SDG.mp3",
+                "id": "165"
+            },
+            {
+                "title": "7SDG.mp3",
+                "id": "164"
+            },
+            {
+                "title": "6SDG.mp3",
+                "id": "163"
+            },
+            {
+                "title": "5SDG.mp3",
+                "id": "162"
+            },
+            {
+                "title": "4SDG.mp3",
+                "id": "161"
+            },
+            {
+                "title": "3SDG.mp3",
+                "id": "160"
+            },
+            {
+                "title": "2SDG.mp3",
+                "id": "159"
+            },
+            {
+                "title": "1SDG.mp3",
+                "id": "158"
+            }
+        ]
+    }
+}

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Vaishnav Lectures</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #000000;
+            --island: #1c1c1e;
+            --accent: #3498db;
+            --text: #ffffff;
+            --text-secondary: #999999;
+            --file-bg: #1c1c1e; 
+            --item-active: rgba(52, 152, 219, 0.2);
+            --header-blur: rgba(0, 0, 0, 0.8);
+            --card-overlay-bg: linear-gradient(transparent, rgba(0,0,0,0.9));
+        }
+
+        [data-theme="light"] {
+            --bg: #ffffff;
+            --island: #f2f2f7;
+            --accent: #007aff;
+            --text: #000000;
+            --text-secondary: #8e8e93;
+            --file-bg: #f2f2f7;
+            --item-active: rgba(0, 122, 255, 0.1);
+            --header-blur: rgba(255, 255, 255, 0.8);
+            --card-overlay-bg: linear-gradient(transparent, rgba(0,0,0,0.4));
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden; 
+            padding: calc(env(safe-area-inset-top) + 65px) 15px 0 15px;
+            -webkit-user-select: none;
+            transition: background 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .sticky-header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            padding-top: env(safe-area-inset-top);
+            background: var(--header-blur);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            height: 55px;
+        }
+
+        .header-title { font-size: 18px; font-weight: 700; flex: 1; text-align: center; }
+
+        .nav-circle {
+            width: 38px; height: 38px;
+            border-radius: 50%;
+            background: var(--island);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent);
+            cursor: pointer;
+            border: 1px solid rgba(128,128,128,0.15);
+            transition: opacity 0.2s;
+        }
+        .nav-circle:active { transform: scale(0.9); }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+        .card {
+            position: relative;
+            aspect-ratio: 3/4;
+            background: var(--island);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .card img { width: 100%; height: 100%; object-fit: cover; }
+        .card-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: var(--card-overlay-bg);
+            padding: 12px 5px;
+        }
+        .card-title { color: white; font-size: 16px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .file-island {
+            background: var(--island);
+            border-radius: 30px;
+            display: flex; 
+            flex-direction: column;
+            gap: 5px; 
+            padding: 6px; 
+            margin-top: 10px;
+            overflow-y: auto;
+            max-height: calc(100vh - env(safe-area-inset-top) - 55px - 145px - 25px);
+            scrollbar-width: none; 
+        }
+        .file-island::-webkit-scrollbar { display: none; }
+
+        .file-item {
+            background: var(--file-bg);
+            padding: 12px 16px; 
+            display: flex; 
+            align-items: center;
+            gap: 10px; 
+            font-size: 15px;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+            border-bottom: 1px solid rgba(128,128,128,0.05);
+            cursor: pointer;
+        }
+        .file-item:last-child { border-bottom: none; }
+        .file-item:active { background: var(--item-active); }
+
+        .file-item.active { 
+            background: var(--item-active); 
+            color: var(--accent); 
+            font-weight: 600; 
+            border-radius: 20px;
+            border-bottom: 1px solid transparent;
+        }
+        
+        .file-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+
+        .player-island {
+            position: fixed;
+            bottom: calc(env(safe-area-inset-bottom) + 15px);
+            left: 15px; right: 15px;
+            background: var(--island);
+            border-radius: 30px;
+            padding: 12px 18px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+            z-index: 1000;
+            border: 1px solid rgba(128,128,128,0.15);
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .player-island.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .btn-close {
+            position: absolute;
+            top: 4px;
+            right: 10px;
+            width: 33px;
+            height: 33px;
+            border-radius: 50%;
+            background: rgba(128,128,128,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 25px;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .track-name { font-size: 13px; font-weight: 600; color: var(--accent); text-align: center; margin-bottom: 8px; padding: 0 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .time-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+        .slider-base { width: 100%; height: 4px; background: rgba(128,128,128,0.25); border-radius: 2px; position: relative; margin-bottom: 10px; cursor: pointer; }
+        .slider-fill { position: absolute; height: 100%; background: var(--accent); border-radius: 2px; width: 0%; }
+
+        .controls { display: flex; justify-content: space-between; align-items: center; }
+        .btn-play { background: var(--accent); width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; border: none; cursor: pointer; }
+        .btn-side { background: none; border: none; color: var(--text); font-size: 20px; opacity: 0.8; cursor: pointer; }
+        .speed-badge { font-size: 12px; font-weight: 700; color: var(--text-secondary); min-width: 35px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header class="sticky-header">
+        <div class="nav-circle" id="back-btn" onclick="goBack()" style="visibility: hidden;">
+            <i class="fas fa-chevron-left"></i>
+        </div>
+        <div class="header-title" id="title">Библиотека</div>
+        <div class="nav-circle" onclick="toggleTheme()" id="theme-btn">
+            <i class="fas fa-sun"></i>
+        </div>
+    </header>
+
+    <div id="grid-container" class="grid"></div>
+    <div id="file-island" class="file-island" style="display: none;"></div>
+
+    <div class="player-island" id="main-player">
+        <button class="btn-close" onclick="closePlayer()"><i class="fas fa-times"></i></button>
+        <div class="track-name" id="track-name">Выберите лекцию</div>
+        <div class="slider-base" id="prog-box"><div class="slider-fill" id="prog"></div></div>
+        <div class="time-row">
+            <span id="current-time-str">0:00:00</span>
+            <span id="duration-str">0 минут</span>
+        </div>
+        <div class="controls">
+            <span class="speed-badge" onclick="setSpeed()" id="speed">1.0x</span>
+            <button class="btn-side" onclick="seek(-15)"><i class="fas fa-undo"></i></button>
+            <button class="btn-play" onclick="toggle()" id="play"><i class="fas fa-play"></i></button>
+            <button class="btn-side" onclick="seek(15)"><i class="fas fa-redo"></i></button>
+            <button class="btn-side"><i class="fas fa-bars"></i></button>
+        </div>
+    </div>
+
+    <audio id="audio"></audio>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        let lib = {};
+        let currentPath = "";
+        let currentTrackId = "";
+        const audio = document.getElementById('audio');
+        const fallbackImg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='200' style='background:%232c2c2e'><text x='50%' y='50%' font-size='40' text-anchor='middle' dy='.35em'>📁</text></svg>";
+
+        // ТЕМА
+        function applyThemeStyles(theme) {
+            const isLight = theme === 'light';
+            const bgColor = isLight ? '#ffffff' : '#000000';
+            document.documentElement.setAttribute('data-theme', theme);
+            document.getElementById('theme-btn').innerHTML = isLight ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+            tg.setHeaderColor(bgColor);
+            tg.setBackgroundColor(bgColor);
+        }
+
+        const initialTheme = localStorage.getItem('user-theme') || (tg.colorScheme === 'light' ? 'light' : 'dark');
+        applyThemeStyles(initialTheme);
+        tg.expand();
+        tg.ready();
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const target = current === 'light' ? 'dark' : 'light';
+            localStorage.setItem('user-theme', target);
+            applyThemeStyles(target);
+        }
+
+        // ЗАГРУЗКА ДАННЫХ
+        fetch('/library.json')
+            .then(r => r.json())
+            .then(data => {
+                lib = data;
+                render("");
+            })
+            .catch(err => {
+                console.error("Ошибка загрузки:", err);
+                // Временные данные для теста, если файл не найден
+                lib = { "": { subdirs: ["Ошибка загрузки"], files: [] } };
+                render("");
+            });
+
+        // ОТРИСОВКА
+        function render(path) {
+            currentPath = path;
+            const grid = document.getElementById('grid-container');
+            const fileIsland = document.getElementById('file-island');
+            const backBtn = document.getElementById('back-btn');
+            
+            grid.innerHTML = ""; 
+            fileIsland.innerHTML = "";
+            backBtn.style.visibility = path === "" ? "hidden" : "visible";
+            document.getElementById('title').innerText = path === "" ? "Библиотека" : path;
+
+            // Если мы в корне, рисуем папки
+            if (path === "") {
+                grid.style.display = "grid";
+                fileIsland.style.display = "none";
+                if(lib[""] && lib[""].subdirs) {
+                    lib[""].subdirs.forEach(dir => {
+                        const card = document.createElement('div');
+                        card.className = "card";
+                        card.innerHTML = `<img src="/image?path=${encodeURIComponent(dir)}" onerror="this.src='${fallbackImg}'"><div class="card-overlay"><div class="card-title">${dir}</div></div>`;
+                        card.onclick = () => render(dir);
+                        grid.appendChild(card);
+                    });
+                }
+            } 
+            // Иначе рисуем файлы в папке
+            else {
+                grid.style.display = "none";
+                fileIsland.style.display = "flex";
+                if(lib[path] && lib[path].files) {
+                    lib[path].files.forEach(file => {
+                        const div = document.createElement('div');
+                        div.className = "file-item" + (currentTrackId === file.id ? " active" : "");
+                        div.innerHTML = `<i class="fas ${currentTrackId === file.id ? 'fa-volume-up' : 'fa-play'}"></i><span>${file.title}</span>`;
+                        div.onclick = () => playTrack(file.id, file.title);
+                        fileIsland.appendChild(div);
+                    });
+                }
+            }
+        }
+
+        function goBack() {
+            render("");
+        }
+
+        // ПЛЕЕР
+        function playTrack(id, title) {
+            currentTrackId = id;
+            document.getElementById('track-name').innerText = title;
+            document.getElementById('main-player').classList.add('visible');
+            
+            audio.src = `/audio?path=${id}`;
+            
+            const saved = localStorage.getItem('pos_' + id);
+            if(saved) audio.currentTime = parseFloat(saved);
+            
+            audio.play();
+            document.getElementById('play').innerHTML = '<i class="fas fa-pause"></i>';
+            render(currentPath);
+        }
+
+        function toggle() {
+            if (audio.paused) { 
+                audio.play(); 
+                document.getElementById('play').innerHTML = '<i class="fas fa-pause"></i>'; 
+            } else { 
+                audio.pause(); 
+                document.getElementById('play').innerHTML = '<i class="fas fa-play"></i>'; 
+            }
+        }
+
+        function closePlayer() {
+            audio.pause();
+            currentTrackId = "";
+            document.getElementById('main-player').classList.remove('visible');
+            render(currentPath);
+        }
+
+        function seek(s) { audio.currentTime += s; }
+
+        function setSpeed() {
+            const s = [1, 1.25, 1.5, 2];
+            audio.playbackRate = s[(s.indexOf(audio.playbackRate) + 1) % s.length];
+            document.getElementById('speed').innerText = audio.playbackRate + 'x';
+        }
+
+        // ОБНОВЛЕНИЕ ПРОГРЕССА
+        audio.ontimeupdate = () => {
+            if(!isNaN(audio.duration)) {
+                const prog = (audio.currentTime / audio.duration * 100);
+                document.getElementById('prog').style.width = prog + '%';
+                
+                const cur = new Date(audio.currentTime * 1000).toISOString().substr(11, 8);
+                document.getElementById('current-time-str').innerText = cur;
+                
+                const remaining = audio.duration - audio.currentTime;
+                const m = Math.floor(remaining / 60);
+                document.getElementById('duration-str').innerText = m + " мин осталось";
+                
+                localStorage.setItem('pos_' + currentTrackId, audio.currentTime);
+            }
+        };
+
+        // ПЕРЕМОТКА КЛИКОМ
+        document.getElementById('prog-box').onclick = (e) => {
+            if(!isNaN(audio.duration)) {
+                audio.currentTime = (e.offsetX / e.currentTarget.clientWidth) * audio.duration;
+            }
+        };
+    </script>
+</body>
+</html>
