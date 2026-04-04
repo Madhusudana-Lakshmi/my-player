@@ -122,4 +122,6 @@ async def stream_audio(path: str):
     return Response(status_code=404)
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    # Берем порт, который дает Render, или 8000 по умолчанию
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
