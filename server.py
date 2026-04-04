@@ -1,7 +1,7 @@
 import json
 import os
 import asyncio
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Response, Request  # <-- Добавлен Request
 from fastapi.responses import StreamingResponse, FileResponse, HTMLResponse
 from telethon import TelegramClient
 import uvicorn
@@ -111,17 +111,32 @@ async def get_image(path: str):
     return Response(status_code=404)
 
 @app.get("/audio")
-async def stream_audio(path: str):
+async def stream_audio(path: str, request: Request): # <-- Добавлен request
     try:
         msg = await client.get_messages(CHANNEL_ID, ids=int(path))
         if msg and msg.media:
+            # Улучшение: пытаемся узнать размер файла
+            file_size = None
+            if hasattr(msg.media, 'document'):
+                file_size = msg.media.document.size
+            
             async def file_sender():
-                async for chunk in client.iter_download(msg.media): yield chunk
-            return StreamingResponse(file_sender(), media_type="audio/mpeg")
-    except: pass
+                async for chunk in client.iter_download(msg.media):
+                    yield chunk
+            
+            headers = {
+                "Accept-Ranges": "bytes",
+                "Content-Disposition": f'attachment; filename="{path}.mp3"',
+            }
+            if file_size:
+                headers["Content-Length"] = str(file_size)
+
+            return StreamingResponse(file_sender(), media_type="audio/mpeg", headers=headers)
+    except Exception as e:
+        print(f"Ошибка стриминга: {e}")
     return Response(status_code=404)
 
 if __name__ == "__main__":
     # Берем порт, который дает Render, или 8000 по умолчанию
-    port = int(os.environ.get("PORT", 8000))
+    port = int(os.environ.get("PORT", 10000)) # Порт 10000 стандартный для Render
     uvicorn.run(app, host="0.0.0.0", port=port)
